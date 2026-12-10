@@ -69,7 +69,41 @@ export function isDNValue(name, value, schemaKind) {
   return KNOWN_DN_ATTRS.has((name || "").trim().toLowerCase()) && looksLikeDN(value);
 }
 
-// How many values an attribute has, for the little counter next to its name: nothing for a single
-// value (a counter on every row would be noise), the number for two or more.
-export const valueCount = (values) => ((values || []).length > 1 ? String(values.length) : "");
-export const valueCountTitle = (values) => ((values || []).length > 1 ? `${values.length} values` : "");
+// Attribute values shown at once; the rest waits behind a "Show all" button (a group of
+// thousands of members would otherwise be thousands of table rows).
+export const VALUE_PREVIEW = 200;
+
+// 5432 -> "5,432". Fixed locale so the result never depends on the browser's language.
+export const formatCount = (n) => Number(n).toLocaleString("en-US");
+
+// Servers such as Active Directory send a long attribute in pieces and name the attribute
+// "member;range=0-1499". Returns { from, to, complete } for such a name, or null.
+// The last piece ends with "*" and means everything has arrived.
+export function rangeInfo(name) {
+  const m = /;range=(\d+)-(\d+|\*)$/i.exec(name || "");
+  if (!m) return null;
+  return { from: Number(m[1]), to: m[2] === "*" ? null : Number(m[2]), complete: m[2] === "*" };
+}
+
+// The counter next to the name: nothing for one value (a counter on every row would be noise),
+// the number for two or more. When only a piece of the attribute arrived, "1,500+".
+export function valueCount(values, name = "") {
+  const n = (values || []).length;
+  if (n < 2) return "";
+  return formatCount(n) + (rangeInfo(name) && !rangeInfo(name).complete ? "+" : "");
+}
+
+export function valueCountTitle(values, name = "") {
+  const n = (values || []).length;
+  if (n < 2) return "";
+  const r = rangeInfo(name);
+  if (r && !r.complete) return `${formatCount(n)} values received so far: the server sends this attribute in pieces and there are more`;
+  return `${formatCount(n)} values`;
+}
+
+// The sentence shown under an incomplete attribute, or "".
+export function rangeNotice(name, values) {
+  const r = rangeInfo(name);
+  if (!r || r.complete) return "";
+  return `The server sent only part of this attribute (values ${formatCount(r.from + 1)} to ${formatCount(r.from + (values || []).length)}); it keeps the rest back. The real number is higher.`;
+}

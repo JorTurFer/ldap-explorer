@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { operationalHint, splitAttrs, isDNValue, OPERATIONAL_HINTS, valueCount, valueCountTitle } from "../js/entry-model.js";
+import { operationalHint, splitAttrs, isDNValue, OPERATIONAL_HINTS, valueCount, valueCountTitle, formatCount, rangeInfo, rangeNotice, VALUE_PREVIEW } from "../js/entry-model.js";
 
 const attrs = (...names) => names.map((name) => ({ name, values: ["x"] }));
 
@@ -53,4 +53,25 @@ test("the value counter appears from two values on", () => {
   assert.equal(valueCount(new Array(137).fill("x")), "137");
   assert.equal(valueCountTitle(["a", "b", "c"]), "3 values");
   assert.equal(valueCountTitle(["a"]), "");
+});
+
+test("big counts get thousands separators", () => {
+  assert.equal(formatCount(5432), "5,432");
+  assert.equal(valueCount(new Array(5432).fill("x")), "5,432");
+  assert.equal(valueCountTitle(new Array(5432).fill("x")), "5,432 values");
+  assert.ok(VALUE_PREVIEW > 0 && VALUE_PREVIEW <= 500);
+});
+
+test("an attribute the server sent in pieces is flagged, never counted as complete", () => {
+  assert.deepEqual(rangeInfo("member;range=0-1499"), { from: 0, to: 1499, complete: false });
+  assert.deepEqual(rangeInfo("member;range=1500-*"), { from: 1500, to: null, complete: true });
+  assert.equal(rangeInfo("member"), null);
+  assert.equal(rangeInfo("cn;lang-es"), null);
+  const v = new Array(1500).fill("x");
+  assert.equal(valueCount(v, "member;range=0-1499"), "1,500+");
+  assert.match(valueCountTitle(v, "member;range=0-1499"), /more/);
+  assert.equal(valueCount(v, "member;range=1500-*"), "1,500");
+  assert.match(rangeNotice("member;range=0-1499", v), /1 to 1,500/);
+  assert.equal(rangeNotice("member", v), "");
+  assert.equal(rangeNotice("member;range=1500-*", v), "");
 });

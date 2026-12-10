@@ -6,7 +6,7 @@ import { goTo } from "./tree.js";
 import { splitDN, normDN } from "./nav.js";
 import { friendlyError } from "./friendly-errors.js";
 import { getSchema, attrKind, isOperationalAttr, isTimeAttr } from "./schema.js";
-import { splitAttrs, operationalHint, isDNValue, valueCount, valueCountTitle } from "./entry-model.js";
+import { splitAttrs, operationalHint, isDNValue, valueCount, valueCountTitle, rangeNotice, formatCount, VALUE_PREVIEW } from "./entry-model.js";
 import { describeTime, formatBytes, summaryBytes, isPhotoAttr, bytesToBase64 } from "./decode.js";
 import { copyBtn, copyText, asyncCopyBtn } from "./ui/copy.js";
 import { downloadText, downloadBytes } from "./ui/download.js";
@@ -27,15 +27,30 @@ export function attrTable(attrs, dn = "", { hints = false } = {}) {
     const v = el("td", { class: "v" });
     const kind = attrKind(a.name);
     const timeAttr = isTimeAttr(a.name);
-    values.forEach((x, i) => {
-      if (a.binary) v.append(binaryValue(dn, a.name, i, x));
-      else if (isDNValue(a.name, x, kind)) v.append(el("div", {}, el("a", { class: "dnlink", textContent: x, title: "Go to this entry", onclick: () => goTo(x) })));
+    const box = el("div", { class: "values" });
+    v.append(box);
+    const addValue = (x, i) => {
+      if (a.binary) box.append(binaryValue(dn, a.name, i, x));
+      else if (isDNValue(a.name, x, kind)) box.append(el("div", {}, el("a", { class: "dnlink", textContent: x, title: "Go to this entry", onclick: () => goTo(x) })));
       else {
-        v.append(el("div", {}, x));
+        box.append(el("div", {}, x));
         const when = timeAttr ? describeTime(x) : "";
-        if (when) v.lastChild.append(el("div", { class: "decoded", textContent: when }));
+        if (when) box.lastChild.append(el("div", { class: "decoded", textContent: when }));
       }
-    });
+    };
+    // Thousands of values would be thousands of rows: show the first ones, the rest on demand.
+    const shown = a.binary ? values.length : Math.min(values.length, VALUE_PREVIEW);
+    for (let i = 0; i < shown; i++) addValue(values[i], i);
+    if (shown < values.length) {
+      const more = el("button", { type: "button", class: "small-btn show-all", textContent: `Show all ${formatCount(values.length)}`,
+        title: `Only the first ${formatCount(shown)} are drawn, to keep the page quick`, onclick: () => {
+          more.remove();
+          for (let i = shown; i < values.length; i++) addValue(values[i], i);
+        } });
+      v.append(more);
+    }
+    const notice = rangeNotice(a.name, values);
+    if (notice) v.append(el("div", { class: "hint range-notice", textContent: notice }));
     const valueButton = a.binary && dn
       ? asyncCopyBtn(async () => bytesToBase64((await apiBytes(valueURL(dn, a.name, 0))).bytes), { label: "base64", title: "Copy the value as base64", what: `Copied the value of ${a.name} as base64` })
       : copyBtn(values[0] ?? "", { label: values.length > 1 ? "first value" : "value", title: "Copy the value", what: `Copied the value of ${a.name}` });
@@ -46,8 +61,8 @@ export function attrTable(attrs, dn = "", { hints = false } = {}) {
     const hint = hints ? operationalHint(a.name) : "";
     if (hint) v.append(el("div", { class: "hint", textContent: hint }));
     // The counter is drawn by CSS from data-count (so the name cell's text stays exactly the name).
-    const count = valueCount(values);
-    const k = el("td", { class: "k", textContent: a.name, ...(count ? { "data-count": count, title: valueCountTitle(values) } : {}) });
+    const count = valueCount(values, a.name);
+    const k = el("td", { class: "k", textContent: a.name, ...(count ? { "data-count": count, title: valueCountTitle(values, a.name) } : {}) });
     t.append(el("tr", { "data-attr": a.name }, k, v, actions));
   }
   return t;

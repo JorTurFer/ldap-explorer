@@ -175,7 +175,9 @@ Searches are paged internally (up to 500 per request). If the server (or your li
 Click an entry in the tree or in any result.
 
 - **The DN** (the entry's full address) is a **breadcrumb**: click any part to go to that ancestor. **copy** copies it; **search from here** jumps to Search with it as the base.
-- **How many values.** When an attribute has two or more values (the groups of a person, the members of a group, several phone numbers...), a small number appears right after its name, so you know how long the list is without counting or opening the copy buttons. Point at it for the words (*12 values*). An attribute with a single value shows no number.
+- **How many values.** When an attribute has two or more values (the groups of a person, the members of a group, several phone numbers...), a small number appears right after its name, so you know how long the list is without counting or opening the copy buttons. Point at it for the words (*12 values*). An attribute with a single value shows no number. Big numbers have thousands separators (*5,432*).
+- **Very long lists.** Only the first 200 values of an attribute are drawn, so a group with thousands of members stays quick; a **Show all 5,432** button under them draws the rest. **all N** still copies every value, drawn or not.
+- **Attributes sent in pieces.** Some servers (Active Directory, mostly) hand out a long attribute in chunks and name it like `member;range=0-1499`. The number then reads **1,500+** and a note under the values says only part of it arrived and the real number is higher. The program does not fetch the remaining pieces.
 - **Each attribute row** shows the name, its values and, when you point at the row, copy buttons: **name** copies the attribute name, **value** (or **first value**) copies the value, and **all N** copies every value, one per line.
 - **Links**: attributes whose value is another entry (such as `member`, `manager`, `owner`, `seeAlso`) are links that open that entry; see [Following links](#following-links-back-and-forward) below.
 - **Dates** (`createTimestamp` and the like) are shown as the server stores them, with a line in plain words below: *2026-11-19 12:00:00 UTC · 3 days ago*.
@@ -215,6 +217,8 @@ Other ways to do the same: the keys **`[`** and **`]`**, **Alt+←** and **Alt+�
 ![Following a member link and coming back](img/entry-links.png)
 
 ![A number after the name of each attribute that has several values](img/entry-counts.png)
+
+![A long list: the first values, the count, and a Show all button](img/entry-long-list.png)
 
 ![Comparing two entries](img/compare.png)
 

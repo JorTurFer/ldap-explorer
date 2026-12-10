@@ -4,6 +4,7 @@ import (
 	"os"
 	"path/filepath"
 	"testing"
+	"time"
 
 	"github.com/JorTurFer/ldap-explorer/internal/slapdtest"
 	"github.com/chromedp/cdproto/emulation"
@@ -90,6 +91,15 @@ func TestScreenshots(t *testing.T) {
 	waitText(t, ctx, "#pane-entry .dn", "uid=bob,")
 	waitJS(t, ctx, "counters shown", `!!document.querySelector('#pane-entry td.k[data-count]')`)
 	shot("entry-counts")
+
+	// 2e. A very long list: the first values, the number, and a button for the rest.
+	bulkOU := "ou=bulk," + slapdtest.BaseDN
+	run(t, ctx, set("#treeFilter", bulkOU), chromedp.SendKeys("#treeFilter", "\r"))
+	waitText(t, ctx, "#pane-entry .dn", "ou=bulk")
+	waitJS(t, ctx, "Show all offered", `!!document.querySelector('#pane-entry button.show-all')`)
+	run(t, ctx, chromedp.Sleep(700*time.Millisecond)) // let the entry settle (it is drawn again once the schema arrives)
+	run(t, ctx, eval(`document.querySelector('#pane-entry button.show-all').scrollIntoView({block: 'center', behavior: 'instant'})`))
+	shot("entry-long-list")
 
 	// 3. The query builder: no LDAP knowledge needed.
 	run(t, ctx, chromedp.Click(`button[data-tab="search"]`), chromedp.WaitReady("#sBase"),

@@ -1449,7 +1449,7 @@ func TestUIBinaryAndTimeValues(t *testing.T) {
 	run(t, ctx, chromedp.Click("#chkOp"))
 	waitJS(t, ctx, "decoded time", `/^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2} UTC · (just now|\d+ (minute|hour|day)s? ago)$/.test((document.querySelector('tr[data-attr="createTimestamp"] .decoded')||{}).textContent || '')`)
 	var raw string
-	js(t, ctx, `document.querySelector('tr[data-attr="createTimestamp"] td.v div').firstChild.textContent`, &raw)
+	js(t, ctx, `document.querySelector('tr[data-attr="createTimestamp"] td.v .values > div').firstChild.textContent`, &raw)
 	if !regexp.MustCompile(`^\d{14}Z$`).MatchString(raw) {
 		t.Errorf("the raw value stays visible: %q", raw)
 	}
@@ -2499,5 +2499,39 @@ func TestUIAttributeValueCount(t *testing.T) {
 	// An attribute with one value has no counter.
 	if jsBool(t, ctx, `document.querySelector('#pane-entry tr[data-attr="mail"] td.k').hasAttribute('data-count')`) {
 		t.Error("a single value needs no counter")
+	}
+}
+
+// An attribute with hundreds of values: the counter is the plain number (450), only the
+// first ones are drawn, and "Show all" draws the rest.
+func TestUIAttributeManyValues(t *testing.T) {
+	l := slapdtest.Start(t)
+	appURL := startApp(t)
+	ctx := browser(t)
+	run(t, ctx, chromedp.Navigate(appURL), chromedp.WaitVisible("#btnConn"))
+	connect(t, ctx, l.URL, slapdtest.AliceDN, slapdtest.AlicePW)
+	waitText(t, ctx, "#status", "Connected to")
+	bulk := "ou=bulk," + slapdtest.BaseDN
+	run(t, ctx, set("#treeFilter", bulk), chromedp.SendKeys("#treeFilter", "\r"))
+	waitText(t, ctx, "#pane-entry .dn", "ou=bulk")
+
+	row := `#pane-entry tr[data-attr="description"]`
+	if !jsBool(t, ctx, `document.querySelector('`+row+` td.k').dataset.count === '450'`) {
+		t.Fatal("description should be counted as 450")
+	}
+	if !jsBool(t, ctx, `document.querySelectorAll('`+row+` td.v .values > div').length === 200`) {
+		t.Fatal("only the first 200 values should be drawn")
+	}
+	if got := textOf(t, ctx, row+` button.show-all`); got != "Show all 450" {
+		t.Fatalf("button text: %q", got)
+	}
+	run(t, ctx, chromedp.Click(row+` button.show-all`))
+	waitJS(t, ctx, "all values drawn", `document.querySelectorAll('`+row+` td.v .values > div').length === 450`)
+	if jsBool(t, ctx, `!!document.querySelector('`+row+` button.show-all')`) {
+		t.Error("the button should go away once everything is shown")
+	}
+	// The copy-all button still carries every value, not only the drawn ones.
+	if got := textOf(t, ctx, row+` .act`); !strings.Contains(got, "all 450") {
+		t.Errorf("copy buttons: %q", got)
 	}
 }
