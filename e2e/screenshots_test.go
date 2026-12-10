@@ -84,6 +84,13 @@ func TestScreenshots(t *testing.T) {
 	waitJS(t, ctx, "Forward enabled", `!document.getElementById('navForward').disabled`)
 	shot("entry-links")
 
+	// 2d. The number of values next to attributes that have several.
+	bob := slapdtest.BobDN
+	run(t, ctx, set("#treeFilter", bob), chromedp.SendKeys("#treeFilter", "\r"))
+	waitText(t, ctx, "#pane-entry .dn", "uid=bob,")
+	waitJS(t, ctx, "counters shown", `!!document.querySelector('#pane-entry td.k[data-count]')`)
+	shot("entry-counts")
+
 	// 3. The query builder: no LDAP knowledge needed.
 	run(t, ctx, chromedp.Click(`button[data-tab="search"]`), chromedp.WaitReady("#sBase"),
 		set("#sBase", "ou=people,"+slapdtest.BaseDN), set("#sScope", "one"), set("#sAttrs", "uid, cn, mail, telephoneNumber"))

@@ -214,6 +214,8 @@ Other ways to do the same: the keys **`[`** and **`]`**, **Alt+‚Üê** and **Alt+‚
 
 ![Following a member link and coming back](img/entry-links.png)
 
+![A number after the name of each attribute that has several values](img/entry-counts.png)
+
 ![Comparing two entries](img/compare.png)
 
 **Compare** shows the two entries field by field: values that differ are highlighted, fields found in only one entry are marked, and by default identical fields are hidden (untick *Show only what differs* to see everything).
