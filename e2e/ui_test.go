@@ -2469,3 +2469,35 @@ func TestUITreeLoadsNamesOnlyByDefault(t *testing.T) {
 	reload(t, ctx, appURL)
 	waitJS(t, ctx, "remembered", `document.getElementById('chkHints').checked`)
 }
+
+// ---------- a counter next to the attributes that have several values ----------
+
+func TestUIAttributeValueCount(t *testing.T) {
+	l := slapdtest.Start(t)
+	appURL := startApp(t)
+	ctx := browser(t)
+	run(t, ctx, chromedp.Navigate(appURL), chromedp.WaitVisible("#btnConn"))
+	connect(t, ctx, l.URL, slapdtest.AliceDN, slapdtest.AlicePW)
+	waitText(t, ctx, "#status", "Connected to")
+	run(t, ctx, set("#treeFilter", slapdtest.BobDN), chromedp.SendKeys("#treeFilter", "\r"))
+	waitText(t, ctx, "#pane-entry .dn", slapdtest.BobDN)
+
+	// bob has two phone numbers: the row carries the count, drawn after the name...
+	phone := `#pane-entry tr[data-attr="telephoneNumber"] td.k`
+	if !jsBool(t, ctx, `document.querySelector('`+phone+`').dataset.count === '2' && document.querySelector('`+phone+`').title === '2 values'`) {
+		t.Fatal("telephoneNumber should carry the count 2")
+	}
+	var shown string
+	js(t, ctx, `getComputedStyle(document.querySelector('`+phone+`'), '::after').content`, &shown)
+	if shown != `"2"` {
+		t.Errorf("the counter drawn next to the name: %q", shown)
+	}
+	// ...and the name cell's text is still exactly the name (so copying and selecting stay clean).
+	if got := textOf(t, ctx, phone); got != "telephoneNumber" {
+		t.Errorf("name cell text: %q", got)
+	}
+	// An attribute with one value has no counter.
+	if jsBool(t, ctx, `document.querySelector('#pane-entry tr[data-attr="mail"] td.k').hasAttribute('data-count')`) {
+		t.Error("a single value needs no counter")
+	}
+}

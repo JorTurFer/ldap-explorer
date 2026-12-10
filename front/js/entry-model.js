@@ -68,3 +68,8 @@ export function isDNValue(name, value, schemaKind) {
   if (schemaKind) return false; // the schema knows it, and it is not a DN
   return KNOWN_DN_ATTRS.has((name || "").trim().toLowerCase()) && looksLikeDN(value);
 }
+
+// How many values an attribute has, for the little counter next to its name: nothing for a single
+// value (a counter on every row would be noise), the number for two or more.
+export const valueCount = (values) => ((values || []).length > 1 ? String(values.length) : "");
+export const valueCountTitle = (values) => ((values || []).length > 1 ? `${values.length} values` : "");

@@ -6,7 +6,7 @@ import { goTo } from "./tree.js";
 import { splitDN, normDN } from "./nav.js";
 import { friendlyError } from "./friendly-errors.js";
 import { getSchema, attrKind, isOperationalAttr, isTimeAttr } from "./schema.js";
-import { splitAttrs, operationalHint, isDNValue } from "./entry-model.js";
+import { splitAttrs, operationalHint, isDNValue, valueCount, valueCountTitle } from "./entry-model.js";
 import { describeTime, formatBytes, summaryBytes, isPhotoAttr, bytesToBase64 } from "./decode.js";
 import { copyBtn, copyText, asyncCopyBtn } from "./ui/copy.js";
 import { downloadText, downloadBytes } from "./ui/download.js";
@@ -45,7 +45,10 @@ export function attrTable(attrs, dn = "", { hints = false } = {}) {
       ...(values.length > 1 && !a.binary ? [copyBtn(values.join("\n"), { label: `all ${values.length}`, title: `Copy all ${values.length} values, one per line`, what: `Copied ${values.length} values of ${a.name}` })] : []));
     const hint = hints ? operationalHint(a.name) : "";
     if (hint) v.append(el("div", { class: "hint", textContent: hint }));
-    t.append(el("tr", { "data-attr": a.name }, el("td", { class: "k", textContent: a.name }), v, actions));
+    // The counter is drawn by CSS from data-count (so the name cell's text stays exactly the name).
+    const count = valueCount(values);
+    const k = el("td", { class: "k", textContent: a.name, ...(count ? { "data-count": count, title: valueCountTitle(values) } : {}) });
+    t.append(el("tr", { "data-attr": a.name }, k, v, actions));
   }
   return t;
 }

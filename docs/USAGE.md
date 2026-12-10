@@ -175,6 +175,7 @@ Searches are paged internally (up to 500 per request). If the server (or your li
 Click an entry in the tree or in any result.
 
 - **The DN** (the entry's full address) is a **breadcrumb**: click any part to go to that ancestor. **copy** copies it; **search from here** jumps to Search with it as the base.
+- **How many values.** When an attribute has two or more values (the groups of a person, the members of a group, several phone numbers...), a small number appears right after its name, so you know how long the list is without counting or opening the copy buttons. Point at it for the words (*12 values*). An attribute with a single value shows no number.
 - **Each attribute row** shows the name, its values and, when you point at the row, copy buttons: **name** copies the attribute name, **value** (or **first value**) copies the value, and **all N** copies every value, one per line.
 - **Links**: attributes whose value is another entry (such as `member`, `manager`, `owner`, `seeAlso`) are links that open that entry; see [Following links](#following-links-back-and-forward) below.
 - **Dates** (`createTimestamp` and the like) are shown as the server stores them, with a line in plain words below: *2026-11-19 12:00:00 UTC · 3 days ago*.

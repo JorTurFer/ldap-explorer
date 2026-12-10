@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { operationalHint, splitAttrs, isDNValue, OPERATIONAL_HINTS } from "../js/entry-model.js";
+import { operationalHint, splitAttrs, isDNValue, OPERATIONAL_HINTS, valueCount, valueCountTitle } from "../js/entry-model.js";
 
 const attrs = (...names) => names.map((name) => ({ name, values: ["x"] }));
 
@@ -43,4 +43,14 @@ test("isDNValue without a schema: only well-known attributes and values that loo
   assert.equal(isDNValue("seeAlso", "cn=b,dc=x", null), true);
   assert.equal(isDNValue("description", "cn=b,dc=x", undefined), false);
   assert.equal(isDNValue("member", "not a dn", undefined), false);
+});
+
+test("the value counter appears from two values on", () => {
+  assert.equal(valueCount(["a"]), "");
+  assert.equal(valueCount([]), "");
+  assert.equal(valueCount(undefined), "");
+  assert.equal(valueCount(["a", "b"]), "2");
+  assert.equal(valueCount(new Array(137).fill("x")), "137");
+  assert.equal(valueCountTitle(["a", "b", "c"]), "3 values");
+  assert.equal(valueCountTitle(["a"]), "");
 });

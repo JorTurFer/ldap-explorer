@@ -326,3 +326,7 @@ table.attrs td.v .hint { color: var(--muted); font-family: var(--font); font-siz
 .treebar { display: flex; flex-direction: column; gap: 4px; }
 .hints-opt { display: flex; align-items: center; gap: 6px; cursor: pointer; }
 .treebar .hints-opt input { width: auto; }
+
+/* how many values an attribute has: a small pill after the name, for two or more */
+table.attrs td.k[data-count]::after { content: attr(data-count); margin-left: 6px; padding: 0 6px; border-radius: 10px;
+  background: var(--accent-bg); color: var(--accent); font-size: var(--text-s); font-weight: 600; vertical-align: 1px; }
